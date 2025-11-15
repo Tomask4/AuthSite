@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Key Verificatie Systeem</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 28px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+
+        .result.success {
+            background: #d4edda;
+            border: 2px solid #28a745;
+            color: #155724;
+        }
+
+        .result.error {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+            color: #721c24;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .admin-toggle {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .admin-toggle a {
+            color: #667eea;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .admin-toggle a:hover {
+            text-decoration: underline;
+        }
+
+        /* Admin Panel Styles */
+        .admin-panel {
+            display: none;
+        }
+
+        .admin-panel.active {
+            display: block;
+        }
+
+        .key-list {
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .key-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .key-info {
+            flex: 1;
+        }
+
+        .key-code {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .key-text {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .delete-btn {
+            background: #dc3545;
+            padding: 8px 15px;
+            font-size: 14px;
+            width: auto;
+        }
+
+        .delete-btn:hover {
+            background: #c82333;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px;
+            background: #e0e0e0;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .logout-btn {
+            background: #6c757d;
+            margin-top: 10px;
+        }
+
+        .logout-btn:hover {
+            background: #5a6268;
+        }
+
+        .user-info {
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 20px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Gebruiker Sectie -->
+        <div id="userSection">
+            <h1>🔑 Key Verificatie</h1>
+            
+            <div class="input-group">
+                <label for="keyInput">Voer je key in:</label>
+                <input type="text" id="keyInput" placeholder="bijv. ABC123">
+            </div>
+
+            <button onclick="checkKey()">Controleer Key</button>
+
+            <div id="result" class="result"></div>
+
+            <div class="admin-toggle">
+                <a href="#" onclick="showLogin(); return false;">Admin Login</a>
+            </div>
+        </div>
+
+        <!-- Login Sectie -->
+        <div id="loginSection" class="admin-panel">
+            <h1>🔐 Admin Login</h1>
+            
+            <div class="input-group">
+                <label for="loginEmail">Email:</label>
+                <input type="email" id="loginEmail" placeholder="admin@example.com">
+            </div>
+
+            <div class="input-group">
+                <label for="loginPassword">Wachtwoord:</label>
+                <input type="password" id="loginPassword" placeholder="••••••••">
+            </div>
+
+            <button onclick="login()">Inloggen</button>
+
+            <div id="loginResult" class="result"></div>
+
+            <div class="admin-toggle">
+                <a href="#" onclick="showUser(); return false;">Terug naar hoofdpagina</a>
+            </div>
+        </div>
+
+        <!-- Admin Panel -->
+        <div id="adminSection" class="admin-panel">
+            <h1>⚙️ Admin Panel</h1>
+
+            <div id="userInfo" class="user-info"></div>
+
+            <div class="tabs">
+                <button class="tab active" onclick="showTab('add')">Key Toevoegen</button>
+                <button class="tab" onclick="showTab('manage')">Keys Beheren</button>
+            </div>
+
+            <!-- Tab: Key Toevoegen -->
+            <div id="addTab">
+                <div class="input-group">
+                    <label for="newKey">Nieuwe Key:</label>
+                    <input type="text" id="newKey" placeholder="bijv. XYZ789">
+                </div>
+
+                <div class="input-group">
+                    <label for="keyMessage">Bijbehorend bericht:</label>
+                    <input type="text" id="keyMessage" placeholder="bijv. Welkom premium gebruiker!">
+                </div>
+
+                <button onclick="addKey()">Key Toevoegen</button>
+            </div>
+
+            <!-- Tab: Keys Beheren -->
+            <div id="manageTab" style="display: none;">
+                <div id="keyList" class="key-list"></div>
+            </div>
+
+            <button class="logout-btn" onclick="logout()">Uitloggen</button>
+
+            <div class="admin-toggle">
+                <a href="#" onclick="showUser(); return false;">Terug naar hoofdpagina</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getDatabase, ref, set, get, remove, onValue } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBHpAn9Hl_V94Y9pSYGiYlK6h2cPlHG14M",
+            authDomain: "authsite-7dab3.firebaseapp.com",
+            databaseURL: "https://authsite-7dab3-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "authsite-7dab3",
+            storageBucket: "authsite-7dab3.firebasestorage.app",
+            messagingSenderId: "317612939482",
+            appId: "1:317612939482:web:423f00753c797904046de3",
+            measurementId: "G-8CB7X8LBKD"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const database = getDatabase(app);
+        const auth = getAuth(app);
+
+        // Check of gebruiker al is ingelogd
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                document.getElementById('userInfo').textContent = `Ingelogd als: ${user.email}`;
+            }
+        });
+
+        // Login functie
+        window.login = async function() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const resultDiv = document.getElementById('loginResult');
+
+            if (!email || !password) {
+                showLoginResult('Vul beide velden in!', false);
+                return;
+            }
+
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                showLoginResult('✓ Succesvol ingelogd!', true);
+                setTimeout(() => {
+                    showAdmin();
+                }, 1000);
+            } catch (error) {
+                let errorMessage = 'Inloggen mislukt!';
+                if (error.code === 'auth/invalid-credential') {
+                    errorMessage = 'Onjuiste email of wachtwoord';
+                } else if (error.code === 'auth/too-many-requests') {
+                    errorMessage = 'Te veel pogingen. Probeer later opnieuw';
+                }
+                showLoginResult('✗ ' + errorMessage, false);
+            }
+        };
+
+        // Logout functie
+        window.logout = async function() {
+            try {
+                await signOut(auth);
+                alert('Je bent uitgelogd');
+                showUser();
+            } catch (error) {
+                alert('Fout bij uitloggen: ' + error.message);
+            }
+        };
+
+        // Check key functie
+        window.checkKey = async function() {
+            const keyInput = document.getElementById('keyInput').value.trim();
+            const resultDiv = document.getElementById('result');
+
+            if (!keyInput) {
+                showResult('Voer een key in!', false);
+                return;
+            }
+
+            try {
+                const keyRef = ref(database, 'keys/' + keyInput);
+                const snapshot = await get(keyRef);
+
+                if (snapshot.exists()) {
+                    const data = snapshot.val();
+                    showResult('✓ ' + data.message, true);
+                } else {
+                    showResult('✗ Deze key is niet geldig', false);
+                }
+            } catch (error) {
+                showResult('Fout: ' + error.message, false);
+            }
+        };
+
+        // Add key functie
+        window.addKey = async function() {
+            const newKey = document.getElementById('newKey').value.trim();
+            const message = document.getElementById('keyMessage').value.trim();
+
+            if (!newKey || !message) {
+                alert('Vul beide velden in!');
+                return;
+            }
+
+            try {
+                await set(ref(database, 'keys/' + newKey), {
+                    message: message,
+                    created: new Date().toISOString()
+                });
+
+                document.getElementById('newKey').value = '';
+                document.getElementById('keyMessage').value = '';
+                alert('Key succesvol toegevoegd!');
+                loadKeys();
+            } catch (error) {
+                alert('Fout: ' + error.message);
+            }
+        };
+
+        // Delete key functie
+        window.deleteKey = async function(key) {
+            if (!confirm('Weet je zeker dat je deze key wilt verwijderen?')) {
+                return;
+            }
+
+            try {
+                await remove(ref(database, 'keys/' + key));
+                alert('Key verwijderd!');
+                loadKeys();
+            } catch (error) {
+                alert('Fout: ' + error.message);
+            }
+        };
+
+        // Load keys functie
+        async function loadKeys() {
+            const keyList = document.getElementById('keyList');
+            const keysRef = ref(database, 'keys');
+
+            onValue(keysRef, (snapshot) => {
+                keyList.innerHTML = '';
+                
+                if (snapshot.exists()) {
+                    const keys = snapshot.val();
+                    for (const [key, data] of Object.entries(keys)) {
+                        const keyItem = document.createElement('div');
+                        keyItem.className = 'key-item';
+                        keyItem.innerHTML = `
+                            <div class="key-info">
+                                <div class="key-code">${key}</div>
+                                <div class="key-text">${data.message}</div>
+                            </div>
+                            <button class="delete-btn" onclick="deleteKey('${key}')">Verwijder</button>
+                        `;
+                        keyList.appendChild(keyItem);
+                    }
+                } else {
+                    keyList.innerHTML = '<p style="text-align: center; color: #999;">Geen keys gevonden</p>';
+                }
+            });
+        }
+
+        // Navigatie functies
+        window.showLogin = function() {
+            // Check of gebruiker al is ingelogd
+            if (auth.currentUser) {
+                showAdmin();
+                return;
+            }
+            document.getElementById('userSection').style.display = 'none';
+            document.getElementById('loginSection').classList.add('active');
+        };
+
+        window.showAdmin = function() {
+            // Check of gebruiker is ingelogd
+            if (!auth.currentUser) {
+                alert('Je moet eerst inloggen!');
+                showLogin();
+                return;
+            }
+            document.getElementById('userSection').style.display = 'none';
+            document.getElementById('loginSection').classList.remove('active');
+            document.getElementById('adminSection').classList.add('active');
+            loadKeys();
+        };
+
+        window.showUser = function() {
+            document.getElementById('adminSection').classList.remove('active');
+            document.getElementById('loginSection').classList.remove('active');
+            document.getElementById('userSection').style.display = 'block';
+        };
+
+        window.showTab = function(tab) {
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+
+            document.getElementById('addTab').style.display = tab === 'add' ? 'block' : 'none';
+            document.getElementById('manageTab').style.display = tab === 'manage' ? 'block' : 'none';
+
+            if (tab === 'manage') {
+                loadKeys();
+            }
+        };
+
+        // Helper functies
+        function showResult(message, isSuccess) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = message;
+            resultDiv.className = 'result ' + (isSuccess ? 'success' : 'error');
+            resultDiv.style.display = 'block';
+        }
+
+        function showLoginResult(message, isSuccess) {
+            const resultDiv = document.getElementById('loginResult');
+            resultDiv.textContent = message;
+            resultDiv.className = 'result ' + (isSuccess ? 'success' : 'error');
+            resultDiv.style.display = 'block';
+        }
+
+        // Enter key support
+        document.getElementById('keyInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') checkKey();
+        });
+
+        document.getElementById('loginPassword').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') login();
+        });
+    </script>
+</body>
+</html>
